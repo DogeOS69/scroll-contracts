@@ -132,7 +132,12 @@ SATOSHI=$(printf '%s' "$SATOSHI" | awk '{print $1}')
 
 MOAT_OWNER=$(cast call "$L2_MOAT_PROXY_ADDR" 'owner()(address)' --rpc-url "$L2_RPC_ENDPOINT") || exit 1
 VAULT_OWNER=$(cast call "$L2_TX_FEE_VAULT_ADDR" 'owner()(address)' --rpc-url "$L2_RPC_ENDPOINT") || exit 1
+# Moat ownership is two-step; implementations before it have no pendingOwner().
+MOAT_PENDING_OWNER=$(cast call "$L2_MOAT_PROXY_ADDR" 'pendingOwner()(address)' --rpc-url "$L2_RPC_ENDPOINT" 2>/dev/null) || MOAT_PENDING_OWNER=""
 echo "Moat owner:     $MOAT_OWNER"
+if [ "$MOAT_PENDING_OWNER" != "" ] && [ "$(lower "$MOAT_PENDING_OWNER")" != "0x0000000000000000000000000000000000000000" ]; then
+    echo "Moat pending:   $MOAT_PENDING_OWNER (has not called acceptOwnership() yet)"
+fi
 echo "Vault owner:    $VAULT_OWNER"
 if [ "$(lower "$MOAT_OWNER")" != "$(lower "$VAULT_OWNER")" ]; then
     echo "warning: Moat and fee vault owners differ — OWNER_PRIVATE_KEY must control both for a single run"
@@ -163,6 +168,16 @@ fi
 
 if [ "$OWNER_PRIVATE_KEY" = "" ]; then
     echo "OWNER_PRIVATE_KEY is not set for broadcast"
+    exit 1
+fi
+
+SIGNER=$(cast wallet address --private-key "$OWNER_PRIVATE_KEY") || exit 1
+if [ "$(lower "$SIGNER")" != "$(lower "$MOAT_OWNER")" ]; then
+    if [ "$(lower "$SIGNER")" = "$(lower "$MOAT_PENDING_OWNER")" ]; then
+        echo "OWNER_PRIVATE_KEY is the pending Moat owner: call acceptOwnership() on the Moat first"
+    else
+        echo "OWNER_PRIVATE_KEY ($SIGNER) does not control the Moat owner ($MOAT_OWNER)"
+    fi
     exit 1
 fi
 
