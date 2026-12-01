@@ -104,6 +104,11 @@ contract SubmitFeeVaultRewire is Script {
 
         address moatOwner = moat.owner();
         address vaultOwner = vault.owner();
+        // Moat ownership is two-step: a nominee is not the owner until it accepts.
+        require(
+            signer == moatOwner || signer != moat.pendingOwner(),
+            "OWNER_PRIVATE_KEY is the pending Moat owner: call acceptOwnership() on the Moat first"
+        );
         require(signer == moatOwner, "OWNER_PRIVATE_KEY does not control Moat owner");
         require(signer == vaultOwner, "OWNER_PRIVATE_KEY does not control fee vault owner");
 
