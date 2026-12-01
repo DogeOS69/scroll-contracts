@@ -73,8 +73,6 @@ contract DeployScroll is DeterministicDeployment {
     address internal L1_SCROLL_CHAIN_PROXY_ADDR;
     address internal L1_SCROLL_MESSENGER_IMPLEMENTATION_ADDR;
     address internal L1_SCROLL_MESSENGER_PROXY_ADDR;
-    address internal L1_WDOGE_ADDR;
-    address internal L1_WHITELIST_ADDR;
     address internal L1_PLONK_VERIFIER_ADDR;
     address internal L1_ZKEVM_VERIFIER_V2_ADDR;
     address internal L1_WRAPPED_TOKEN_GATEWAY_ADDR;
@@ -447,10 +445,8 @@ contract DeployScroll is DeterministicDeployment {
 
     // @notice deployL1Contracts1stPass deploys L1 contracts whose initialization does not depend on any L2 addresses.
     function deployL1Contracts1stPass() private broadcast(Layer.L1) {
-        deployL1Wdoge();
         deployL1ProxyAdmin();
         deployL1PlaceHolder();
-        deployL1Whitelist();
         deployL1ScrollChainProxy();
         deployL1ScrollMessengerProxy();
         deployL1EnforcedTxGatewayProxy();
@@ -497,7 +493,6 @@ contract DeployScroll is DeterministicDeployment {
         initializeL1MessageQueue();
         initializeL1ScrollMessenger();
         initializeEnforcedTxGateway();
-        initializeL1Whitelist();
 
         // lock tokens on L1 to ensure bridge parity,
         // we lock ETH in L1ScrollMessenger
@@ -525,10 +520,6 @@ contract DeployScroll is DeterministicDeployment {
      * L1: 1st pass deployment *
      ***************************/
 
-    function deployL1Wdoge() private {
-        L1_WDOGE_ADDR = deploy("L1_WDOGE", type(WrappedDoge).creationCode);
-    }
-
     function deployL1ProxyAdmin() private {
         bytes memory args = abi.encode(DEPLOYER_ADDR);
         L1_PROXY_ADMIN_ADDR = deploy("L1_PROXY_ADMIN", type(ProxyAdminSetOwner).creationCode, args);
@@ -539,11 +530,6 @@ contract DeployScroll is DeterministicDeployment {
             "L1_PROXY_IMPLEMENTATION_PLACEHOLDER",
             type(EmptyContract).creationCode
         );
-    }
-
-    function deployL1Whitelist() private {
-        bytes memory args = abi.encode(DEPLOYER_ADDR);
-        L1_WHITELIST_ADDR = deploy("L1_WHITELIST", type(Whitelist).creationCode, args);
     }
 
     function deployL1ScrollChainProxy() private {
@@ -947,18 +933,6 @@ contract DeployScroll is DeterministicDeployment {
         }
     }
 
-    function initializeL1Whitelist() private {
-        // The legacy L1 gas-oracle sender is disabled; do not whitelist address(0).
-        if (L1_GAS_ORACLE_SENDER_ADDR == address(0)) return;
-
-        address[] memory accounts = new address[](1);
-        accounts[0] = L1_GAS_ORACLE_SENDER_ADDR;
-
-        if (!Whitelist(L1_WHITELIST_ADDR).isSenderAllowed(accounts[0])) {
-            Whitelist(L1_WHITELIST_ADDR).updateWhitelistStatus(accounts, true);
-        }
-    }
-
     function lockTokensOnL1() private {
         uint256 l1MessengerBalance = address(L1_SCROLL_MESSENGER_PROXY_ADDR).balance;
         uint256 amountToLock = L2_DEPLOYER_INITIAL_BALANCE;
@@ -977,7 +951,6 @@ contract DeployScroll is DeterministicDeployment {
         transferOwnership(L1_MULTIPLE_VERSION_ROLLUP_VERIFIER_ADDR, OWNER_ADDR);
         transferOwnership(L1_PROXY_ADMIN_ADDR, OWNER_ADDR);
         transferOwnership(L1_SCROLL_CHAIN_PROXY_ADDR, OWNER_ADDR);
-        transferOwnership(L1_WHITELIST_ADDR, OWNER_ADDR);
     }
 
     /**********************

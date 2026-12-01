@@ -33,7 +33,6 @@ abstract contract Configuration is NativeDogeSupplyConfig {
     uint256 internal DEPLOYER_PRIVATE_KEY;
 
     address internal DEPLOYER_ADDR;
-    address internal constant L1_GAS_ORACLE_SENDER_ADDR = address(0);
     address internal L2_GAS_ORACLE_SENDER_ADDR;
 
     address internal OWNER_ADDR;
