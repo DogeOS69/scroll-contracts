@@ -95,7 +95,8 @@ forge script scripts/deterministic/FinalizeL2Ownership.s.sol:FinalizeL2Ownership
   --rpc-url "$L2_RPC_ENDPOINT" --broadcast
 ```
 
-It refuses, changing nothing, unless the Moat reports `owner() == OWNER_ADDR`
+Add `--legacy` if the bootstrap ran with `DEPLOY_LEGACY=true`. It refuses,
+changing nothing, unless the Moat reports `owner() == OWNER_ADDR`
 and `pendingOwner() == address(0)`. It then transfers the L2 ProxyAdmin to
 `OWNER_ADDR` and checks that every L2 contract handed over (L1GasPriceOracle,
 L2MessageQueue, messenger, fee vault, whitelist, L2SystemConfig, Moat, ProxyAdmin)
