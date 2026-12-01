@@ -59,16 +59,16 @@ the ownership transfers in `transferL2ContractOwnership()`.
 
 The DogeOS audit scope remains included in bootstrap:
 
-| Audited source                              | Included through                                                        |
-| ------------------------------------------- | ----------------------------------------------------------------------- |
-| `Moat.sol`                                  | Implementation and proxy deployed by `deploy.sh`                        |
-| `L2DogeOsMessenger.sol`                     | Implementation and proxy deployed by `deploy.sh`                        |
-| `FeeVaultMoatAdapter.sol`                   | Standalone contract deployed by `deploy.sh`                             |
-| `NativeDogeToken.sol`                       | Genesis predeploy at `0x530000000000000000000000000000000000d09e`       |
-| `WrappedDoge.sol`                           | WDOGE genesis predeploy at `0x5300000000000000000000000000000000000004` |
-| `DogeAddressLib.sol`                        | Internal library compiled into Moat                                     |
-| `WithdrawalEnvelope.sol`                    | Internal library compiled into Moat and L2DogeOsMessenger               |
-| `libraries/common/AppendOnlyHashChain.sol`  | Base contract inherited by the L2MessageQueue genesis predeploy         |
+| Audited source                             | Included through                                                        |
+| ------------------------------------------ | ----------------------------------------------------------------------- |
+| `Moat.sol`                                 | Implementation and proxy deployed by `deploy.sh`                        |
+| `L2DogeOsMessenger.sol`                    | Implementation and proxy deployed by `deploy.sh`                        |
+| `FeeVaultMoatAdapter.sol`                  | Standalone contract deployed by `deploy.sh`                             |
+| `NativeDogeToken.sol`                      | Genesis predeploy at `0x530000000000000000000000000000000000d09e`       |
+| `WrappedDoge.sol`                          | WDOGE genesis predeploy at `0x5300000000000000000000000000000000000004` |
+| `DogeAddressLib.sol`                       | Internal library compiled into Moat                                     |
+| `WithdrawalEnvelope.sol`                   | Internal library compiled into Moat and L2DogeOsMessenger               |
+| `libraries/common/AppendOnlyHashChain.sol` | Base contract inherited by the L2MessageQueue genesis predeploy         |
 
 Removing the legacy WETH gateway does not remove WDOGE. The bootstrap integration
 test requires the audited deployment entries and checks the token/queue genesis
@@ -182,9 +182,9 @@ signing backend separately through scroll-sdk-cli.
 
 The deployment scripts no longer read L1 commit-sender or finalize-sender
 addresses or private keys, or register those accounts through
-`ScrollChain.addSequencer()` or `ScrollChain.addProver()`. The unused L1 gas-oracle
-sender is fixed to the zero address, is not whitelisted, and requires no address
-or private-key configuration. Deployer account requirements are unchanged.
+`ScrollChain.addSequencer()` or `ScrollChain.addProver()`. No L1 gas-oracle sender
+or L1 Whitelist is deployed, so neither needs address or private-key
+configuration. Deployer account requirements are unchanged.
 
 The legacy `L2GETH_SIGNER_ADDRESS` is fixed to the zero address and is not read
 from TOML or the environment. SystemConfig initialization uses that zero signer;
