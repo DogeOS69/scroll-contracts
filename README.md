@@ -61,9 +61,11 @@ the ownership transfers in `transferL2ContractOwnership()`.
 
 The Moat uses two-step ownership. `transferL2ContractOwnership()` only nominates
 `OWNER_ADDR` as the Moat's `pendingOwner`; the deployer stays the Moat owner until
-`OWNER_ADDR` accepts. The other L2 contracts are transferred in one step. When
-the Moat handover is still open, the deploy output prints an `ACTION REQUIRED`
-block with the transaction to send. From `OWNER_ADDR` (for example the Safe):
+`OWNER_ADDR` accepts. The L2 ProxyAdmin stays with the deployer (its one-step
+transfer cannot be undone; see below). The other L2 contracts are transferred in
+one step. When the Moat handover is still open, the deploy output prints an
+`ACTION REQUIRED` block with the transaction to send. From `OWNER_ADDR` (for
+example the Safe):
 
 | Field | Value                              |
 | ----- | ---------------------------------- |
@@ -85,6 +87,22 @@ it before the handover. Rerunning the deployment does not nominate again while
 `OWNER_ADDR` is already pending or the owner. Tooling that expects
 `Moat.owner() == OWNER_ADDR`, such as the fee vault rewire script, fails until
 the accept transaction lands.
+
+Once the accept has landed, the deployer runs the final step:
+
+```sh
+forge script scripts/deterministic/FinalizeL2Ownership.s.sol:FinalizeL2Ownership \
+  --rpc-url "$L2_RPC_ENDPOINT" --broadcast
+```
+
+It refuses, changing nothing, unless the Moat reports `owner() == OWNER_ADDR`
+and `pendingOwner() == address(0)`. It then transfers the L2 ProxyAdmin to
+`OWNER_ADDR` and checks that every L2 contract handed over (L1GasPriceOracle,
+L2MessageQueue, messenger, fee vault, whitelist, L2SystemConfig, Moat, ProxyAdmin)
+reports `owner() == OWNER_ADDR`. If `OWNER_ADDR` cannot accept (for example the
+Safe is not deployed or funded on L2), fix that, have the deployer nominate again
+on the Moat if needed, and retry. The deployer still holds the ProxyAdmin, so keep
+its key until this step passes.
 
 The DogeOS audit scope remains included in bootstrap:
 

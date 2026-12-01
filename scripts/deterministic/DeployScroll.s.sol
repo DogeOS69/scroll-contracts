@@ -1118,7 +1118,8 @@ contract DeployScroll is DeterministicDeployment {
         transferOwnership(L2_MESSAGE_QUEUE_ADDR, OWNER_ADDR);
         transferOwnership(L2_DOGEOS_MESSENGER_PROXY_ADDR, OWNER_ADDR);
         transferOwnership(L2_TX_FEE_VAULT_ADDR, OWNER_ADDR);
-        transferOwnership(L2_PROXY_ADMIN_ADDR, OWNER_ADDR);
+        // The L2 ProxyAdmin stays with the deployer: its one-step transfer cannot be undone,
+        // so FinalizeL2Ownership.s.sol hands it over once OWNER_ADDR has accepted the Moat.
         transferOwnership(L2_WHITELIST_ADDR, OWNER_ADDR);
         transferOwnership(L2_SYSTEM_CONFIG_PROXY_ADDR, OWNER_ADDR);
 
@@ -1142,6 +1143,13 @@ contract DeployScroll is DeterministicDeployment {
                 )
             );
             console.log("  Then check owner() == OWNER_ADDR and pendingOwner() == address(0).");
+        }
+        if (Ownable(L2_PROXY_ADMIN_ADDR).owner() != OWNER_ADDR) {
+            console.log("ACTION REQUIRED: the L2 ProxyAdmin is still owned by the deployer.");
+            console.log("  After the Moat accept lands, run as the deployer:");
+            console.log(
+                "  forge script scripts/deterministic/FinalizeL2Ownership.s.sol:FinalizeL2Ownership --rpc-url <L2_RPC_ENDPOINT> --broadcast"
+            );
         }
     }
 }

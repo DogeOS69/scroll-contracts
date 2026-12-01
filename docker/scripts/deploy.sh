@@ -56,5 +56,5 @@ echo "deploying on L2"
 # Foundry is pinned to the deploy image version in CI. --batch is Tempo-specific.
 forge script scripts/deterministic/DeployScroll.s.sol:DeployScroll --rpc-url "$L2_RPC_ENDPOINT"  --batch-size "$BATCH_SIZE" --sig "run(string,string)" "L2" "verify-config" --broadcast "$@" --json
 
-echo "Moat ownership is two-step: if an ACTION REQUIRED block appears above, OWNER_ADDR must still call acceptOwnership() on the Moat proxy (see the README)."
+echo "If ACTION REQUIRED blocks appear above, the L2 ownership handover is not finished: OWNER_ADDR calls acceptOwnership() on the Moat proxy, then the deployer runs FinalizeL2Ownership.s.sol to hand over the L2 ProxyAdmin (see the README)."
 echo "=== SCRIPT END ==="

@@ -137,6 +137,7 @@ def main():
             deploy_log = (stage / "deploy.log").read_text()
             assert 'BATCH_SIZE: 100' in deploy_log
             assert "ACTION REQUIRED: Moat ownership handover is not complete." in deploy_log
+            assert "ACTION REQUIRED: the L2 ProxyAdmin is still owned by the deployer." in deploy_log
             blocks = [rpc("eth_getBlockByNumber", [hex(i), True])
                       for i in range(1, int(rpc("eth_blockNumber", []), 16) + 1)]
             transactions = sorted([tx for block in blocks for tx in block["transactions"]],
@@ -155,12 +156,24 @@ def main():
             assert transactions[update]["to"].lower() == addresses["L2_SYSTEM_CONFIG_PROXY_ADDR"].lower()
             assert int(transactions[update]["input"][10:], 16) == 420_000_000_000
             assert not any(tx["input"].startswith(ownership_selector) for tx in transactions[:update])
-            assert len(transactions[update + 1:]) == 8
+            assert len(transactions[update + 1:]) == 7
             assert all(tx["input"].startswith(ownership_selector) for tx in transactions[update + 1:])
             for name in ["L1_GAS_PRICE_ORACLE_ADDR", "L2_MESSAGE_QUEUE_ADDR", "L2_WHITELIST_ADDR",
-                         "L2_TX_FEE_VAULT_ADDR", "L2_PROXY_ADMIN_ADDR", "L2_DOGEOS_MESSENGER_PROXY_ADDR",
+                         "L2_TX_FEE_VAULT_ADDR", "L2_DOGEOS_MESSENGER_PROXY_ADDR",
                          "L2_SYSTEM_CONFIG_PROXY_ADDR"]:
                 assert address_call(name, "owner()") == OWNER.lower(), name
+            # The ProxyAdmin stays with the deployer until FinalizeL2Ownership runs after the accept.
+            assert address_call("L2_PROXY_ADMIN_ADDR", "owner()") == DEPLOYER.lower()
+            finalize = ["forge", "script", "scripts/deterministic/FinalizeL2Ownership.s.sol:FinalizeL2Ownership",
+                        "--rpc-url", url, "--broadcast"] + (["--legacy"] if legacy else [])
+            try:
+                run(finalize, "finalize-before-accept.log")
+            except RuntimeError:
+                pass
+            else:
+                raise AssertionError("FinalizeL2Ownership must refuse before the Moat accept")
+            assert "Moat handover not accepted" in (stage / "finalize-before-accept.log").read_text()
+            assert address_call("L2_PROXY_ADMIN_ADDR", "owner()") == DEPLOYER.lower()
             # Moat ownership is two-step: the bootstrap only nominates OWNER, which must then
             # call acceptOwnership() (simulated below by impersonation).
             assert address_call("L2_MOAT_PROXY_ADDR", "owner()") == DEPLOYER.lower()
@@ -214,7 +227,12 @@ def main():
             assert before - after == sum(int(r["gasUsed"], 16) * int(r["effectiveGasPrice"], 16) for r in receipts)
             summary = {"legacy": legacy, "transactions": len(transactions), "new_contracts": 9, "gas_used": gas,
                        "fee_wei": before - after, "remaining_wei": after,
-                       "overhead_transaction": update + 1, "ownership_transactions_after": 8}
+                       "overhead_transaction": update + 1, "ownership_transactions_after": 7}
+            run(finalize, "finalize.log")
+            for name in ["L1_GAS_PRICE_ORACLE_ADDR", "L2_MESSAGE_QUEUE_ADDR", "L2_WHITELIST_ADDR",
+                         "L2_TX_FEE_VAULT_ADDR", "L2_PROXY_ADMIN_ADDR", "L2_DOGEOS_MESSENGER_PROXY_ADDR",
+                         "L2_MOAT_PROXY_ADDR", "L2_SYSTEM_CONFIG_PROXY_ADDR"]:
+                assert address_call(name, "owner()") == OWNER.lower(), name
             (stage / "summary.json").write_text(json.dumps(summary, indent=2))
             (stage / "transactions.json").write_text(json.dumps(transactions, indent=2))
             print(json.dumps(summary, indent=2), flush=True)
